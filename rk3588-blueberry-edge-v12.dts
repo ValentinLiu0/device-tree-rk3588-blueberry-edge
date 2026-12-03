@@ -35,14 +35,20 @@
 		simple-audio-card,format = "i2s";
 		simple-audio-card,frame-master = <&cpudai>;
 		simple-audio-card,mclk-fs = <256>;
-		simple-audio-card,hp-det-gpios = <&gpio3 RK_PB2 GPIO_ACTIVE_HIGH>;
+		/* TRS detect switch shorts the pin to GND when a plug is inserted. */
+		simple-audio-card,hp-det-gpios = <&gpio3 RK_PB2 GPIO_ACTIVE_LOW>;
 		simple-audio-card,name = "On-board Analog ES8388";
+		simple-audio-card,aux-devs = <&amp_headphone>;
 		simple-audio-card,widgets = "Microphone", "Main Mic",
 					    "Microphone", "Headset Mic",
 					    "Headphone", "Headphones",
 					    "Speaker", "Speaker";
 
-		simple-audio-card,routing = "Headphones", "LOUT1",
+		simple-audio-card,routing = "Headphones Amplifier INL", "LOUT1",
+					    "Headphones Amplifier INR", "ROUT1",
+					    "Headphones", "Headphones Amplifier OUTL",
+					    "Headphones", "Headphones Amplifier OUTR",
+					    "Headphones", "LOUT1",
 					    "Headphones", "ROUT1",
 					    "Speaker", "LOUT2",
 					    "Speaker", "ROUT2",
@@ -62,6 +68,18 @@
 			sound-dai = <&i2s0_8ch>;
 			system-clock-frequency = <12288000>;
 		};
+	};
+
+	/* On-board headphone amplifier enable. The R58X bootloader leaves
+	 * GPIO1_A6 pulled down, so the amplifier stays off and the 3.5 mm jack
+	 * is silent even though the ES8388 is correctly configured.
+	 */
+	amp_headphone: headphone-amplifier {
+		compatible = "simple-audio-amplifier";
+		enable-gpios = <&gpio1 RK_PA6 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&hp_amp_en>;
+		sound-name-prefix = "Headphones Amplifier";
 	};
 
 	leds: leds {
@@ -1064,7 +1082,11 @@
 
 	headphone {
 		hp_det: hp-det {
-			rockchip,pins = <3 RK_PB2 RK_FUNC_GPIO &pcfg_pull_none>;
+			rockchip,pins = <3 RK_PB2 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+
+		hp_amp_en: hp-amp-en {
+			rockchip,pins = <1 RK_PA6 RK_FUNC_GPIO &pcfg_pull_none>;
 		};
 	};
 
